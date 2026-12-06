@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Профиль</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================
+       1. БАЗА
+       ========================================================== */
+    :root {
+      --text: #f2f2f4;
+      --muted: #cfcfd1;
+      --glass: rgba(255, 255, 255, 0.07);
+      --line: rgba(255, 255, 255, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      font: 600 17px/1.4 "Archivo", system-ui, -apple-system, sans-serif;
+      background: linear-gradient(160deg, #1d1e22, #2b2c32 60%, #232429) fixed;
+      overflow-x: hidden;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      background: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    /* Стеклянная карточка — используется во всех блоках */
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow:
+        inset 0 1px 0 rgba(13, 8, 255, 0.08),
+        0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Контент лежит поверх снега */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 460px;
+      margin: 0 auto;
+      padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    }
+
+    /* ==========================================================
+       2. ФОН: снег и видео
+       ========================================================== */
+    #snow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    #bgVideo {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.3;
+    }
+
+    /* ==========================================================
+       3. ЗАСТАВКА «нажми, чтобы войти»
+       ========================================================== */
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      background: rgba(24, 25, 28, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.6s;
+    }
+
+    #splash span {
+      animation: blink 1.8s ease-in-out infinite;
+    }
+
+    #splash.off {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0.3; }
+    }
+
+    /* ==========================================================
+       4. ШАПКА ПРОФИЛЯ
+       ========================================================== */
+    .pills {
+      position: relative;
+      z-index: 2;            /* кнопки выше колец аватарки */
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 52px;
+      min-width: 104px;
+      padding: 0 18px;
+      border-radius: 999px;
+    }
+
+    .pill svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    #like.on {
+      color: hsl(0, 100%, 50%);
+      border-color: rgba(255, 79, 123, 0.55);
+    }
+
+    .ava {
+      pointer-events: none;  /* кольца не перехватывают нажатия */
+      position: relative;
+      width: 150px;
+      height: 150px;
+      margin: -6px auto 0;
+    }
+
+    /* Два тонких кольца вокруг аватарки */
+    .ava::before,
+    .ava::after {
+      content: "";
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+    }
+
+    .ava::before { inset: -26px; }
+    .ava::after  { inset: -50px; opacity: 0.5; }
+
+    .ava img {
+      position: relative;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 5px solid #e9e9ec;
+      background: #2b2c32;
+      animation: float 5s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      50% { transform: translateY(-5px); }
+    }
+
+    /* Ник с серебристым переливом */
+    h1 {
+      margin-top: 52px;
+      text-align: center;
+      font-weight: 800;
+      font-size: clamp(32px, 10vw, 50px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: transparent;
+      background: linear-gradient(100deg, #9a9aa3 20%, #fff 50%, #9a9aa3 80%) 0 0 / 250% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: shine 6s linear infinite;
+    }
+
+    @keyframes shine {
+      to { background-position: -250% 0; }
+    }
+
+    /* Печатающаяся подпись с курсором */
+    .bio {
+      min-height: 30px;
+      margin-top: 10px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .bio.typing::after,
+    .bio.done::after {
+      content: "";
+      display: inline-block;
+      width: 9px;
+      height: 1.05em;
+      margin-left: 5px;
+      vertical-align: -3px;
+      background: #cfcfd6;
+      animation: blink 0.9s steps(1) infinite;
+    }
+
+    /* ==========================================================
+       5. КНОПКИ-РАЗДЕЛЫ
+       ========================================================== */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .big {
+      grid-column: span 1;
+      height: 96px;
+      font-size: 24px;
+      font-weight: 800;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .big.full  { grid-column: span 2; }
+    .big:hover { transform: translateY(-2px); background: rgba(255, 255, 255, 0.1); }
+    .big:active { transform: scale(0.98); }
+
+    /* ==========================================================
+       6. ССЫЛКИ (Telegram, Discord ...)
+       ========================================================== */
+    .link {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    .link:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .link .ic {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 62px;
+      height: 62px;
+      border-radius: 20px;
+      color: #b9b9c2;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--line);
+    }
+
+    .link .ic svg { width: 34px; height: 34px; }
+    .link .nm     { flex: 1; }
+
+    .link .ex {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .link .ex svg { width: 22px; height: 22px; }
+
+    /* ==========================================================
+       7. МУЗЫКАЛЬНЫЙ ПЛЕЕР
+       ========================================================== */
+    .player {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 12px;
+      padding: 16px;
+    }
+
+    .cover {
+      flex: none;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--line);
+      animation: spin 9s linear infinite paused;
+    }
+
+    .playing .cover { animation-play-state: running; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .pm {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pt {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .pt b {
+      font-size: 20px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pt span {
+      flex: none;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .vol {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      color: var(--muted);
+    }
+
+    .vol svg {
+      flex: none;
+      width: 20px;
+      height: 20px;
+    }
+    .artist {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+    /* Ползунки: тонкая линия + белая «таблетка» */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 9px;
+      outline-offset: 6px;
+      background: linear-gradient(90deg, #d8d8de var(--p, 0%), rgba(255, 255, 255, 0.14) var(--p, 0%));
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 34px;
+      height: 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #f4f4f6;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 34px;
+      height: 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #f4f4f6;
+    }
+
+    #bar { margin-top: 10px; }
+
+    #play {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      color: #16171a;
+      background: #f4f4f6;
+      box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.12);
+    }
+
+    #play svg { width: 24px; height: 24px; }
+
+    /* ==========================================================
+       8. СТРАНИЦА РАЗДЕЛА (после нажатия на кнопку)
+       ========================================================== */
+    #sub { display: none; }
+
+    #sub h2 {
+      margin: 6px 0 16px;
+      font-size: 34px;
+      font-weight: 800;
+    }
+
+    .panel { padding: 20px; }
+
+    .row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 11px 0;
+      font-size: 17px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row:last-child            { border: 0; }
+    .row span:first-child      { color: var(--muted); }
+    .row span:last-child       { text-align: right; }
+
+    .back {
+      height: 52px;
+      margin-top: 16px;
+      padding: 0 24px;
+      border-radius: 999px;
+    }
+
+    .show-sub #main { display: none; }
+    .show-sub #sub  { display: block; }
+
+    #main,
+    #sub {
+      animation: swap 0.45s ease-out;
+    }
+
+    @keyframes swap {
+      from { opacity: 0; transform: translateY(12px); }
+    }
+
+    /* ==========================================================
+       9. АНИМАЦИЯ ПОЯВЛЕНИЯ (после входа)
+       ========================================================== */
+    .item { opacity: 0; }
+
+    .in .item {
+      animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation-delay: calc(var(--i) * 70ms);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); filter: blur(6px); }
+      to   { opacity: 1; }
+    }
+
+    /* ==========================================================
+       10. УВЕДОМЛЕНИЕ
+       ========================================================== */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      z-index: 30;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      color: #111;
+      background: #f4f4f6;
+      transform: translateX(-50%);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.on { opacity: 1; }
+
+    /* Если у человека отключены анимации — показываем всё сразу */
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+      .item { opacity: 1; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Фон -->
+  <canvas id="snow"></canvas>
+  <div id="bgSlot"></div>
+
+  <!-- Заставка -->
+  <div id="splash" tabindex="0"><span>нажми, чтобы войти</span></div>
+
+  <!-- Страница -->
+  <div class="wrap" id="app">
+
+    <!-- Главный экран -->
+    <div id="main">
+
+      <!-- Просмотры / лайк / выход -->
+      <div class="pills item">
+        <div class="pill glass" title="Просмотры">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span id="views">0</span>
+        </div>
+
+        <button class="pill glass" id="like" aria-label="Лайк">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21s-8.5-5.3-8.5-11.2A4.8 4.8 0 0 1 12 7a4.8 4.8 0 0 1 8.5 2.8C20.5 15.7 12 21 12 21z" />
+          </svg>
+          <span id="likes">0</span>
+        </button>
+
+        <button class="pill glass" id="power" aria-label="Выйти">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Аватар, ник, подпись -->
+      <div class="ava item"><img id="avatar" alt=""></div>
+      <h1 class="item" id="nick"></h1>
+      <p class="bio item" id="bio"></p>
+
+      <!-- Кнопки-разделы и ссылки (создаются скриптом из CONFIG) -->
+      <div class="grid item" id="sections"></div>
+      <div id="links"></div>
+
+      <!-- Плеер -->
+      <div class="glass player item" id="player">
+        <img class="cover" id="cover" alt="">
+
+        <div class="pm">
+          <div class="pt">
+            <b id="track"></b>
+            <span id="time">0:00 / 0:00</span>
+          </div>
+
+          <input type="range" id="bar" min="0" max="100" step="0.1" value="0" aria-label="Перемотка">
+
+          <div class="vol">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 9v6h4l5 4V5L8 9z" />
+              <path d="M16.5 8.5a5 5 0 0 1 0 7" />
+            </svg>
+            <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Громкость">
+          </div>
+        </div>
+
+        <button id="play" aria-label="Играть / пауза"></button>
+      </div>
+    </div>
+
+    <!-- Страница раздела -->
+    <div id="sub">
+      <h2 id="subTitle"></h2>
+      <div class="glass panel" id="subBody"></div>
+      <button class="glass back" id="back">← назад</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <audio id="audio" loop></audio>
+
+
+  <script>
+    /* ==========================================================
+       ВСЁ, ЧТО НУЖНО МЕНЯТЬ — ТОЛЬКО ЭТОТ БЛОК
+       ========================================================== */
+    const CONFIG = {
+
+      // Профиль
+      nick:   "mal0y",            // большой заголовок
+      bio:    "меня ебашили везде",      // печатающаяся подпись
+      avatar: "avatar.jpg",          // файл аватарки рядом с index.html
+
+      // Фон (необязательно): "bg.mp4" — видео поверх серого. Пусто — просто серый
+      background: "bg.jpg",
+
+      // Музыка. cover можно не указывать — тогда возьмётся аватарка
+      music: {
+        file:  "music.mp3",
+        title: "ДИНАСТИЯ",
+        artist: "VILLIAN, madk1d",
+        cover: "cover.jpg"
+      },
+      
+
+      // Кнопки-разделы.
+      // half: true — кнопка в ряд по две. Без half — на всю ширину.
+      // color — цвет текста кнопки.
+      // type: "text" — обычный текст, type: "list" — таблица «название — значение»
+      sections: [
+        { title: "Rust", half: true, color: "#FF0000", type: "text",
+          title: "Rust",
+          half: true,
+          color: "#FF0000",
+          type: "text",
+          text: `
+# Красота Rust
+Rust, пожалуй, самая честная игра на выживание. Ты появляешься на берегу с камнем и факелом, а дальше всё зависит только от тебя.
+* Мир. Процедурные карты: каждый вайп приносит новый остров с лесами, горами, пустынями и океаном. Закат на скале над морем запоминается надолго.
+* Строительство. От скромной хижины до крепости с ловушками и многослойной защитой. Построенный дом даёт ощущение собственного творения, а его рейд заставляет сердце колотиться.
+* Напряжение. Любая встреча может стать союзом, предательством или бегством. Шаги за стеной и вертолёт над головой создают атмосферу, которую не подделать скриптами.
+* Люди. Главная красота игры в игроках: дружбы, вражда, засады и великие рейды. Каждый вайп превращается в маленькую сагу.
+* Глубина. Электрика, транспорт, монументы, крафт, PvP-тактика. Даже после тысяч часов находится чему учиться.
+
+# TSX | Community
+Клан из 30 игроков, у каждого 5 000+ часов в игре. Это значит:
+* Опыт: знание карты, механик и тактики наизусть.
+* Слаженность: у каждого своя роль: рейд, фарм, строительство, разведка.
+* Сила: за несколько часов поднимаем то, на что у новичков уходят дни.
+* Комьюнити: собираем тех, кто любит игру и людей рядом.
+`
+        },
+        { title: "Counter - Strike 2", half: true, color: "#FFE5B4", type: "text",         
+          title: "Counter - Strike 2",
+          half: true,
+          color: "#FFE5B4",
+          type: "text",
+          text: `
+# Counter-Strike 2 (CS2)
+Командный соревновательный шутер от первого лица от Valve, вышедший 27 сентября 2023 года. Это наследник CS:GO, который заменил его в Steam. Игра бесплатная.
+
+# Суть игры
+Две команды по 5 человек: террористы и контртеррористы. Террористы закладывают бомбу, контртеррористы её обезвреживают или уничтожают всех противников. Побеждает команда, первой выигравшая нужное число раундов.
+В играх между командами из разных стран и регионов ключевую роль играют экономика (покупка оружия за деньги, заработанные в раундах), тактика и меткость.
+`
+        },
+        {
+          title: "Мой ПК",
+          type: "list",
+          items: [
+            ["Процессор",  "AMD Ryzen 7 9800 X3D " ],
+            ["Видеокарта", "AMD rx7600 "],
+            ["ОЗУ",        "32GB DDR5 " ],
+            ["Монитор",   "24/9 180 HZ " ],
+            ["Мышь",       "Logitech G PRO X SUPERLIGHT " ],
+            ["Клавиатура", "Red Square Satori " ],
+            ["Наушники",   "Logitech G733 " ],
+            ["Микрафон" , "Fifine AM8"]
+
+          ]
+        }
+      ],
+
+      // Ссылки.
+      // icon: "telegram" | "discord" | "link"
+      // url  — открыть ссылку.  copy — скопировать текст по нажатию (удобно для Discord)
+      links: [
+        { name: "TSX | Community", icon: "discord", url: "https://discord.gg/HKbrrPMSKm" },
+        { name: "Steam", icon: "steam", url: "https://steamcommunity.com/profiles/76561199402052047" },
+        { name: "Канал",    icon: "telegram", url:  "https://t.me/sankov0904" }
+      ],
+
+      // Снег на фоне: true / false
+      snow: true
+    };
+    /* ========================================================== */
+
+
+    /* ---------- Вспомогательное ---------- */
+    const C  = CONFIG;
+    const $  = (id) => document.getElementById(id);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    const ICONS = {
+      
+      steam:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="15" cy="9.5" r="3.2"/><circle cx="8.5" cy="15.5" r="2.2" fill="currentColor"/><path d="M10.5 14.2l3-2.8"/></svg>',
+      telegram: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.9 6.8-1.7 8c-.1.6-.5.7-1 .4l-2.6-1.9-1.2 1.2c-.2.1-.3.3-.6.3l.2-2.7 4.9-4.4c.2-.2 0-.3-.3-.1l-6 3.8-2.6-.8c-.6-.2-.6-.6.1-.9l10-3.9c.5-.2.9.1.8.9z"/></svg>',
+      discord:  '<svg viewBox="0 0 24 24"><mask id="dcEyes"><rect width="24" height="24" fill="#fff"/><circle cx="9" cy="12.5" r="1.8"/><circle cx="15" cy="12.5" r="1.8"/></mask><path mask="url(#dcEyes)" fill="currentColor" d="M6 5.8C8 5 10 4.6 12 4.6s4 .4 6 1.2c1.6 2.8 2.4 6 2.2 10-1.3 1-2.8 1.7-4.3 2l-1-1.6c-.9.2-1.9.3-2.9.3s-2-.1-2.9-.3l-1 1.6c-1.5-.3-3-1-4.3-2-.2-4 .6-7.2 2.2-10z"/></svg>',
+      link:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
+      external: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+      play:     '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>',
+      pause:    '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.5" height="16" rx="1.5"/><rect x="14" y="4" width="4.5" height="16" rx="1.5"/></svg>'
+    };
+
+    function toast(message) {
+      const el = $("toast");
+      el.textContent = message;
+      el.classList.add("on");
+      setTimeout(() => el.classList.remove("on"), 1700);
+    }
+
+    // Безопасная работа с памятью браузера (счётчики хранятся у каждого посетителя свои)
+    const store = {
+      get(key)        { try { return localStorage.getItem(key); } catch (e) { return null; } },
+      set(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+    };
+
+
+    /* ---------- Заполнение страницы из CONFIG ---------- */
+    document.title = C.nick;
+    $("nick").textContent  = C.nick;
+    $("avatar").src        = C.avatar;
+    $("cover").src         = C.music.cover || C.avatar;
+    $("track").innerHTML = esc(C.music.title) + '<div style="font-size:14px;font-weight:500;color:#a3a3ad">' + esc(C.music.artist) + '</div>';
+    $("audio").src         = C.music.file;
+
+    // Если картинки нет — просто пустой кружок, без значка ошибки
+    [$("avatar"), $("cover")].forEach((img) => { img.onerror = () => img.removeAttribute("src"); });
+
+        if (C.background) {
+      const isVideo = /\.(mp4|webm)$/i.test(C.background);
+      $("bgSlot").innerHTML = isVideo
+        ? '<video id="bgVideo" src="' + esc(C.background) + '" autoplay muted loop playsinline></video>'
+        : '<img id="bgVideo" src="' + esc(C.background) + '" alt="">';
+    }
+
+
+    /* ---------- Кнопки-разделы ---------- */
+    C.sections.forEach((section) => {
+      const button = document.createElement("button");
+      button.className   = "glass big" + (section.half ? "" : " full");
+      button.textContent = section.title;
+      if (section.color) button.style.color = section.color;
+      button.onclick = () => openSection(section);
+      $("sections").appendChild(button);
+    });
+
+        // Превращает текст из CONFIG в красивую страницу:
+    //   "# Заголовок"  — подзаголовок
+    //   "* пункт"      — пункт списка (слово до первой точки или двоеточия станет жирным)
+    //   обычная строка — абзац
+    function renderText(text) {
+      let html = "";
+      let inList = false;
+
+      text.trim().split("\n").forEach((raw) => {
+        const line = raw.trim();
+        const isItem = line.startsWith("* ");
+
+        if (inList && !isItem) { html += "</ul>"; inList = false; }
+        if (!line) return;
+
+        if (isItem) {
+          if (!inList) { html += '<ul style="margin:8px 0 0 20px;padding:0">'; inList = true; }
+          const body = esc(line.slice(2)).replace(/^([^.:]{1,30}[.:])\s/, "<b>$1</b> ");
+          html += '<li style="margin:10px 0">' + body + "</li>";
+        } else if (line.startsWith("# ")) {
+          html += '<h3 style="margin:22px 0 8px;font-size:24px">' + esc(line.slice(2)) + "</h3>";
+        } else {
+          html += '<p style="margin:8px 0;color:#a3a3ad">' + esc(line) + "</p>";
+        }
+      });
+
+      return html + (inList ? "</ul>" : "");
+    }
+
+    function openSection(section) {
+      $("subTitle").textContent = section.title;
+      $("subTitle").style.color = section.color || "";
+
+      $("subBody").innerHTML = section.type === "list"
+        ? section.items.map((row) => '<div class="row"><span>' + esc(row[0]) + "</span><span>" + esc(row[1]) + "</span></div>").join("")
+        : renderText(section.text);
+
+      $("app").classList.add("show-sub");
+      window.scrollTo(0, 0);
+    }
+
+    $("back").onclick = () => $("app").classList.remove("show-sub");
+
+
+    /* ---------- Ссылки ---------- */
+    C.links.forEach((link) => {
+      const el = document.createElement(link.copy ? "button" : "a");
+      el.className = "glass link item";
+      el.innerHTML =
+        '<span class="ic">' + (ICONS[link.icon] || ICONS.link) + "</span>" +
+        '<span class="nm">' + esc(link.name) + "</span>" +
+        '<span class="ex">' + ICONS.external + "</span>";
+
+      if (link.copy) {
+        el.onclick = () => {
+          const done = () => toast("Скопировано: " + link.copy);
+          const fail = () => toast(link.copy);
+          if (navigator.clipboard) navigator.clipboard.writeText(link.copy).then(done).catch(fail);
+          else fail();
+        };
+      } else {
+        el.href   = link.url;
+        el.target = "_blank";
+        el.rel    = "noopener";
+      }
+      $("links").appendChild(el);
+    });
+
+
+    /* ---------- Просмотры и лайки ---------- */
+    const views = (parseInt(store.get("views"), 10) || 0) + 1;
+    store.set("views", views);
+    $("views").textContent = views;
+
+    let likes = parseInt(store.get("likes"), 10) || 0;
+    let liked = store.get("liked") === "1";
+
+    function drawLike() {
+      $("likes").textContent = likes;
+      $("like").classList.toggle("on", liked);
+    }
+
+    $("like").onclick = () => {
+      liked = !liked;
+      likes += liked ? 1 : -1;
+      store.set("likes", likes);
+      store.set("liked", liked ? "1" : "0");
+      drawLike();
+    };
+    drawLike();
+
+
+    /* ---------- Музыкальный плеер ---------- */
+    const audio = $("audio");
+
+    const formatTime = (s) => isFinite(s)
+      ? Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0")
+      : "0:00";
+
+    const paintRange = (el, percent) => el.style.setProperty("--p", percent + "%");
+
+    function syncPlayer() {
+      $("play").innerHTML = audio.paused ? ICONS.play : ICONS.pause;
+      $("player").classList.toggle("playing", !audio.paused);
+    }
+
+    function updateTime() {
+      $("time").textContent = formatTime(audio.currentTime) + " / " + formatTime(audio.duration);
+      if (audio.duration) {
+        const percent = (audio.currentTime / audio.duration) * 100;
+        $("bar").value = percent;
+        paintRange($("bar"), percent);
+      }
+    }
+
+    $("play").onclick = () => {
+      if (audio.paused) audio.play().catch((e) => toast("Ошибка: " + e.name));
+      else audio.pause();
+    };
+
+    audio.onplay = audio.onpause = syncPlayer;
+    audio.ontimeupdate = audio.onloadedmetadata = updateTime;
+
+    $("bar").oninput = (e) => {
+      if (audio.duration) audio.currentTime = (e.target.value / 100) * audio.duration;
+      paintRange(e.target, e.target.value);
+    };
+
+    $("vol").oninput = (e) => {
+      audio.volume = e.target.value;
+      paintRange(e.target, e.target.value * 100);
+    };
+
+    syncPlayer();
+    paintRange($("vol"), 100);
+
+
+    /* ---------- Вход и выход ---------- */
+    function typeBio() {
+      const el = $("bio");
+      let i = 0;
+      el.textContent = "";
+      el.className = "bio item typing";
+
+      const timer = setInterval(() => {
+        el.textContent = C.bio.slice(0, ++i);
+        if (i >= C.bio.length) {
+          clearInterval(timer);
+          el.className = "bio item done";
+        }
+      }, 70);
+    }
+
+    function enter() {
+      if ($("splash").classList.contains("off")) return;
+
+      $("splash").classList.add("off");
+      audio.play().catch(() => {});
+
+      // Порядок появления элементов
+      document.querySelectorAll("#main > .item, #links .item").forEach((el, i) => el.style.setProperty("--i", i));
+      $("app").classList.add("in");
+      setTimeout(typeBio, 600);
+    }
+
+    $("splash").onclick = enter;
+    $("splash").onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") enter(); };
+
+    $("power").onclick = () => {
+      audio.pause();
+      $("app").classList.remove("in", "show-sub");
+      $("splash").classList.remove("off");
+    };
+
+
+    /* ---------- Снег ---------- */
+    (function snow() {
+      if (!C.snow) return;
+
+      const canvas = $("snow");
+      const ctx = canvas.getContext("2d");
+      let width, height, flakes = [];
+
+      const createFlake = () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.6 + 0.8,        // размер
+        phase: Math.random() * 6.3,          // для покачивания
+        alpha: Math.random() * 0.5 + 0.35    // прозрачность
+      });
+
+      function resize() {
+        const dpr = window.devicePixelRatio || 1;
+        width  = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width  = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.round(Math.min(160, (width * height) / 9000));   // 160 — максимум снежинок
+        flakes = Array.from({ length: count }, createFlake);
+      }
+
+      let t = 0;
+      function frame() {
+        t += 0.01;
+        ctx.clearRect(0, 0, width, height);
+
+        for (const f of flakes) {
+          f.y += f.r * 0.28 + 0.45;            // скорость падения
+          f.x += Math.sin(t + f.phase) * 0.45; // покачивание
+
+          if (f.y > height + 6) { f.y = -6; f.x = Math.random() * width; }
+          if (f.x > width + 6)  f.x = -6;
+          if (f.x < -6)         f.x = width + 6;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255,255,255," + f.alpha + ")";
+          ctx.fill();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+      frame();
+    })();
+  </script>
+</body>
+
+</html>
